@@ -9,11 +9,11 @@ Earlier work evaluated three fixed preprocessing choices and stress conditions. 
 |Section|Objective|Evidence|
 |---|---|---|
 |1 Introduction|Separate predicting difficulty from predicting improvement|Two paired comparisons, achieved gain and upper bound|
-|2 Related work|Locate overlap and explain the remaining question|Selector_Literature.md includes comparison table and 19 references|
-|3 Methods|Explain the four arms and an identical downstream extractor|Table 1 and ordered branch rule|
+|2 Related work|Locate overlap and explain the remaining question|Selector_Literature.md includes comparison table and 24 references and Table 1|
+|3 Methods|Explain the four arms and an identical downstream extractor|Table 2 and ordered branch rule|
 |4 Setup|Define the study unit, reference, splits, metrics and uncertainty|protocol.json and runs.csv|
-|5 Results|Show performance and uncertainty, decisions and failures|Tables 2–3, Fig. 1 and Fig. 2|
-|5.4 Stress tests|Track repeat measurements as quality changes|Table 4, stress.csv and frequencies.csv|
+|5 Results|Show performance and uncertainty, decisions and failures|Tables 3-4, Fig. 1 and Fig. 2|
+|5.4 Stress tests|Track repeat measurements as quality changes|Tables 5-6, comparison.csv, stress.csv and frequencies.csv|
 |6 Conclusion|State scope and decision on switching|Independent replication before further tuning|
 
 The paper combines selection counts, local contrast and individual differences in Fig. 1. Fig. 2 displays the actual HE output once because the selector returned it unchanged. The ordered rule and numerical tables replace redundant flow diagrams and bar charts. Both PNGs are exported at 400 dpi. Spread and intervals for every metric appear in metrics.csv.
@@ -36,6 +36,8 @@ Recorded numerical package versions are in protocol.json. The repository require
 The output directory is outputs/_evaluation/selector. runs.csv holds all 560 primary-reference rows and native.csv contains 20 paired originals. protocol.json gives exact fold membership and thresholds. The decision path is in reason. Uniform field is shorthand for L at or below the development median. Edge density uses Gaussian smoothing at 1.4 pixels, a high Canny threshold of at least 10 from the 90th percentile of positive interior L1 Sobel magnitudes and a low threshold of at least 5 or 40% of the high threshold, truncated to integers. Local contrast and edges exclude a further four pixels around the valid boundary. Laplacian variance and noise exclude three. Noise uses the absolute mean response magnitude of the outer product of [1, −2, 1] with itself scaled by sqrt(pi/2)/6.
 
 selector_report checks fold separation, thresholds, best development arm, exact branch correspondence and, when present, legacy scores. hindsight.csv uses AH labels only for analysis. groups.csv summarizes the decision paths. correlations.csv contains unadjusted descriptive Spearman coefficients. paired.csv contains exact sign tests with ties omitted and Holm correction. observer_vk.csv contains 80 post hoc original-image evaluations. The second observer supplies a different reference for the same photographs, not a new dataset.
+
+Run `python backend/scripts/compare_selector.py` from the repository root to regenerate comparison.csv from the frozen results. Each row reports a separate condition. The post hoc maximum is computed per image before averaging.
 
 ## Final review
 

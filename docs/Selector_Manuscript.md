@@ -10,13 +10,35 @@ Vascular measurements depend on which pixels survive segmentation. Loss of a nar
 
 We ask whether choosing an enhancement from pre-processing measurements improves image-level F1 over applying a single method throughout. Two quantities separate failure of the decision rule from failure of the available options. The first is the observed paired gain over the strongest fixed method. The second is the maximum gain available if the best method for each image were known. We estimate both and examine how blur, contrast loss and shading affect the decision and the resulting vessel area fraction.
 
-## 2 Related Work
+## 2 Related work
 
-Quality assessment combines signals such as contrast and structural visibility [1,16]. AutoMorph links quality checks with segmentation and vascular measurements [2]. Giesser et al. examined test–retest reliability across 76 outputs [3]. Their work motivates tracking a downstream measurement alongside pixel overlap. Simulating degradation cannot establish repeatability across acquisitions.
+### 2.1 Quality assessment and downstream reliability
 
-Matched filters [6,7] and Hessian eigenvalues [9] exploit vessel profiles and geometry. Soares et al. combined Gabor features with supervised classification [8]. Surveys document the diversity of these pipelines [15]. Ghislain et al. used curvelets and classical morphology [10]. These precedents make the choice of evaluation question central to the present contribution.
+Quality criteria depend on the intended task. Fundus grading for diabetic retinopathy [1] and combinations of image statistics [16] motivate measuring visibility and contrast. Deciding whether to change an enhancement requires an additional observation. The alternative must recover vessels missed by the default method without adding too many false positives.
 
-Adaptive histogram equalization changes the mapping across a photograph [5,18]. Recent retinal work modifies the local neighbourhood itself [19]. Our rule chooses one operation for the entire photograph. Owler and Rockett compared preprocessing choices with a modified U-Net and found limited differences on several outcomes, with sensitivity an important exception [4]. U-Net [11] and frequency-based self-supervised enhancement [12] provide context for learned approaches. The experiment here isolates enhancement choice with a fixed classical extractor. The specific uncertainty is whether image properties associated with poor overlap also identify a better alternative operation.
+AutoMorph links quality assessment, segmentation and vascular measurements [2]. Giesser et al. [3] compared repeated acquisitions across 76 outputs. Despite high segmentation accuracy between visits, intraclass correlations ranged from 0.31 to 0.99 across measurements. This motivates tracking vessel area alongside overlap here. Perturbing one photograph isolates sensitivity to a known transformation. Repeatability across visits remains a separate question.
+
+### 2.2 Enhancement and vessel extraction
+
+Global HE applies a single mapping. Adaptive equalization uses neighbourhood histograms [18], and CLAHE limits amplification by clipping their counts [5]. Recent retinal work modifies which neighbours contribute [19]. Our rule chooses among complete operations before vessel extraction. A single choice may suit a uniformly dim image yet fail when shading covers only part of the retina.
+
+Earlier vessel detectors exploited oriented profiles [6,7], multiscale Hessian responses [9] and supervised classification of Gabor features [8]. Fraz et al. [15] review these families. More recent classical methods differ in how they preserve weak branches. Abdushkour et al. [22] combine reconstruction and two thresholds. Ghislain et al. [10] integrate curvelets with CLAHE and morphology. Their downstream decisions also change, which complicates attribution of improvements to preprocessing alone.
+
+**Table 1.** Studies most closely related to the experimental choices.
+
+|Study|Comparison or endpoint|Implication here|
+|---|---|---|
+|Owler and Rockett [4]|Bias correction and CLAHE with a modified U-Net|Report sensitivity alongside overlap|
+|Abdushkour et al. [22]|Fine branches on STARE and DRIVE|Inspect weak connected structures|
+|Ghislain et al. [10]|Curvelets, morphology and Otsu on two datasets|Hold the extractor fixed across inputs|
+|Lin et al. [23]|Segmentation after restoring degraded DRIVE images|Measure the downstream cost of each decision|
+|Amarnath [24]|Sensitivity by vessel width and scale on five datasets|Document resolution and kernel sizes|
+
+### 2.3 What previous comparisons leave open
+
+Owler and Rockett [4] found that sensitivity responded to preprocessing more clearly than several other outcomes. Li et al. [12] used frequency information to learn structural representations from degraded fundus photographs. Lin et al. [23] also evaluated restoration through a downstream U-Net [11]. These studies establish precedent for assessing enhancement through segmentation. They motivate a narrower question for a fixed classical pipeline. How much overlap could any choice among these three branches recover, and how much of that gain does the rule capture?
+
+Galdran et al. [21] highlight the value of simple baselines and cross-dataset evaluation. Kovács and Fazekas [20] document inconsistencies in DRIVE evaluations. Accordingly, we compare methods on identical retinal pixels and distinguish published results from paired observations. No learned component enters our pipeline.
 
 ## 3 Proposed methodology
 
@@ -24,7 +46,7 @@ Adaptive histogram equalization changes the mapping across a photograph [5,18]. 
 
 We smoothed the red channel with a Gaussian of standard deviation 2 pixels and thresholded it above the larger of 12 and half the Otsu threshold, rounded down. A 9-pixel opening, largest-component selection, hole filling and 9-pixel closing defined the retinal field. Erosion by 6 pixels defined the valid evaluation region. We computed quality measures before enhancement from OpenCV RGB-to-gray luminance. We used the original field for every variant of a photograph.
 
-**Table 1.** Image descriptors and their interpretation. Normalized gray values range from 0 to 1.
+**Table 2.** Image descriptors and their interpretation. Normalized gray values range from 0 to 1.
 
 |Descriptor|Measurement|Interpretive limit|
 |---|---|---|
@@ -77,7 +99,7 @@ We averaged scores equally across images and report sample standard deviations (
 
 ### 5.1 Comparison on original photographs
 
-**Table 2.** Image means against AH. Sens. denotes sensitivity and Spec. denotes specificity.
+**Table 3.** Image means against AH. Sens. denotes sensitivity and Spec. denotes specificity.
 
 |Method|F1 ± SD|IoU|Precision|Sens.|Spec.|Accuracy|AUC|
 |---|---|---|---|---|---|---|---|
@@ -88,7 +110,7 @@ We averaged scores equally across images and report sample standard deviations (
 
 CLAHE recovered the largest fraction of reference vessels. Leaving the channel unchanged gave the highest precision. The selector had greater between-image dispersion than CLAHE. Its small precision gain of 0.0044 coincided with a sensitivity loss of 0.0363.
 
-**Table 3.** Selector minus fixed method. Counts give wins, ties and losses in that order.
+**Table 4.** Selector minus fixed method. Counts give wins, ties and losses in that order.
 
 |Comparator|Mean ΔF1|95% bootstrap interval|W / T / L|Sign p|Holm p|
 |---|---|---|---|---|---|
@@ -98,9 +120,11 @@ CLAHE recovered the largest fraction of reference vessels. Leaving the channel u
 
 Only five images inform the sign comparison with CLAHE. Even five losses yield a two-sided unadjusted probability of 2/32. The empirical bootstrap samples losses and zeros only, explaining why its interval for the mean excludes zero. Neither analysis supports selector superiority. With VK masks, mean F1 was 0.6429 for CLAHE and 0.6185 for the selector. The comparison depends in magnitude on how vessels are annotated.
 
+Relative to unchanged green, CLAHE increased mean sensitivity by 0.0745 and reduced precision by 0.0446. The sensitivity change is consistent with the importance of this endpoint in [4]. For context, Ghislain et al. [10] reported STARE sensitivity of 0.7028, specificity of 0.9755 and accuracy of 0.9507. Our fixed CLAHE values were 0.6715, 0.9790 and 0.9465. Their response and cleanup differ from ours. Without identical observer masks, field boundaries and averaging, the published means cannot establish a ranking or a paired effect [20].
+
 ### 5.2 How much could a perfect choice gain?
 
-Fixed CLAHE led on 17 originals. The unchanged channel led on im0003, im0077 and im0082. HE never led. Taking the largest observed F1 for each image yielded 0.7240, only 0.0027 above fixed CLAHE. This retrospective ceiling requires the reference masks and applies only to these three outputs on this sample. The selector missed all three opportunities. Even a perfect decision rule restricted to these choices would have little room to improve the mean.
+Fixed CLAHE led on 17 originals. The unchanged channel led on im0003, im0077 and im0082. HE never led on the originals. Taking the largest observed F1 for each image yielded 0.7240, only 0.0027 above fixed CLAHE. This retrospective ceiling requires the reference masks and applies only to these three outputs on this sample. The selector missed all three opportunities. Even a perfect decision rule restricted to these choices would have little room to improve the mean.
 
 ![Figure 1](figures/paired.png)
 
@@ -120,7 +144,7 @@ For im0239, local contrast was 0.013273, just below the fold cutoff of 0.013294.
 
 ### 5.4 Controlled degradation
 
-**Table 4.** Mean F1 for mild and strong perturbations. Counts show how many of 20 photographs were routed to HE at each level.
+**Table 5.** Mean F1 for mild and strong perturbations. Counts show how many of 20 photographs were routed to HE at each level.
 
 |Perturbation|CLAHE mild / strong|Selector mild / strong|HE count mild / strong|
 |---|---|---|---|
@@ -130,11 +154,27 @@ For im0239, local contrast was 0.013273, just below the fold cutoff of 0.013294.
 
 Under strong contrast compression every photograph entered the HE branch. The selector lost 0.0738 F1 relative to CLAHE. Compressing gray levels reduces both local contrast and variation across tiles, encouraging the rule to interpret a deliberately degraded photograph as uniformly illuminated. Under shading every decision retained CLAHE, yet mean vessel density fell from 8.93% on originals to 7.68% under strong shading. Because the geometry was unchanged, this difference reflects measurement sensitivity to illumination.
 
-### 5.5 Limits and next experiment
+### 5.5 Comparison across observers and perturbations
+
+We extended the retrospective calculation to each condition separately after observing the primary outcomes. Table 6 reports the average of the three-branch maximum for each image. W, T and L compare selector F1 with CLAHE. All rows reuse the same 20 photographs.
+
+**Table 6.** Post hoc comparisons on originals and strong perturbations. AH is the reference unless VK is indicated.
+
+|Condition|CLAHE / selector F1|Mean maximum F1|W / T / L|
+|---|---|---|---|
+|Original AH|0.7213 / 0.6993|0.7240|0 / 15 / 5|
+|Original VK|0.6429 / 0.6185|0.6453|0 / 15 / 5|
+|Blur|0.6468 / 0.5997|0.6487|0 / 10 / 10|
+|Contrast loss|0.7082 / 0.6344|0.7112|2 / 0 / 18|
+|Shading|0.6811 / 0.6811|0.6817|0 / 20 / 0|
+
+Changing the observer altered the absolute overlap more than the available gain. CLAHE led on 19 originals against VK and 17 against AH. Under strong contrast loss, HE improved on CLAHE twice, yet the rule chose it for every photograph. In this setting the failure came from applying a helpful operation too broadly. Across all six simulated settings the available mean gain ranged from 0.0005 to 0.0040. This calculation uses reference labels and cannot guide deployment directly.
+
+### 5.6 Limits and next experiment
 
 The sample is small, and previous access to STARE influenced the fixed pipeline. Full-grid CLAHE and masked HE differ in boundary handling. Synthetic variants preserve alignment but cannot represent the full range of camera artefacts. Observer disagreement and scale-dependent filters further restrict transfer. No disease classification, clinical gradability or referral decision was evaluated.
 
-A useful follow-up would freeze the rule and scale policy before testing on a separate annotated source such as FIVES [13]. Measure the available improvement there before redesigning thresholds. If it remains small, evaluate a genuinely different response operator, such as multiscale Hessian filtering [9], and measure thin-branch recovery and false positives separately. This would test whether the available outputs differ enough to justify selection.
+A useful follow-up would freeze the rule and scale policy before testing on a separate annotated source such as FIVES [13]. Measure the available improvement there before redesigning thresholds. If it remains small, evaluate a genuinely different response operator, such as multiscale Hessian filtering [9], and measure thin-branch recovery and false positives separately. Amarnath [24] found that resizing could affect thin-vessel detection even when aggregate Dice changed little. Estimating reference widths at native resolution and comparing recovery before and after component removal would help distinguish loss from resizing, filtering and cleanup.
 
 ## 6 Conclusion
 
@@ -179,3 +219,13 @@ For this morphological pipeline, fixed CLAHE gave the best mean vessel overlap. 
 18. Pizer, S.M., Amburn, E.P., Austin, J.D., et al.: Adaptive histogram equalization and its variations. Comput. Vis. Graph. Image Process. 39(3), 355–368 (1987). https://doi.org/10.1016/S0734-189X(87)80186-X
 
 19. Arulraj, A., Mariadhason, J.S., Ronjalis, R.R.: An improved neighbourhood-based contrast limited adaptive histogram equalization method for contrast enhancement on retinal images. Int. J. Ophthalmol. 18(12), 2225–2236 (2025). https://doi.org/10.18240/ijo.2025.12.02
+
+20. Kovács, G., Fazekas, A.: A new baseline for retinal vessel segmentation: Numerical identification and correction of methodological inconsistencies affecting 100+ papers. Med. Image Anal. 75, 102300 (2022). https://doi.org/10.1016/j.media.2021.102300
+
+21. Galdran, A., Anjos, A., Dolz, J., Chakor, H., Lombaert, H., Ben Ayed, I.: State-of-the-art retinal vessel segmentation with minimalistic models. Sci. Rep. 12, 6174 (2022). https://doi.org/10.1038/s41598-022-09675-y
+
+22. Abdushkour, H., Soomro, T.A., Ali, A., et al.: Enhancing fine retinal vessel segmentation: Morphological reconstruction and double thresholds filtering strategy. PLoS ONE 18(7), e0288792 (2023). https://doi.org/10.1371/journal.pone.0288792
+
+23. Lin, J., Zheng, J., Lin, B.: A review of deep learning for fundus image enhancement. Discov. Comput. 28, 233 (2025). https://doi.org/10.1007/s10791-025-09761-5
+
+24. Amarnath, R.: Effect of Input Resolution on Retinal Vessel Segmentation Performance: An Empirical Study Across Five Datasets. J. Imaging Inform. Med. Online first (2026). https://doi.org/10.1007/s10278-026-02135-3

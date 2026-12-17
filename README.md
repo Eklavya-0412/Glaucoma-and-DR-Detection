@@ -2,7 +2,7 @@
 
 ## Retinal vessel research
 
-Read the [Springer-style study](docs/Springer_Fundus_Study.pdf), [Word sample](docs/Springer_Fundus_Study.docx) or [research index](docs/README.md). On 20 STARE originals, fixed CLAHE achieved mean F1 of 0.7213 and an experimental quality-based selector achieved 0.6993. The application keeps CLAHE as its default. See the [replication protocol](docs/Selector_Protocol.md) for the five-fold evaluation, perturbations and second-observer analysis.
+Read the [Springer-style study](docs/Springer_Fundus_Study.pdf), [Word sample](docs/Springer_Fundus_Study.docx), [detailed literature review](docs/Selector_Literature.md) or [research index](docs/README.md). On 20 STARE originals, fixed CLAHE achieved mean F1 of 0.7213 and an experimental quality-based selector achieved 0.6993. The application keeps CLAHE as its default. See the [replication protocol](docs/Selector_Protocol.md) for the five-fold evaluation, perturbations and second-observer analysis.
 
 A complete classical image-processing system for retinal fundus photographs: a Python/FastAPI backend with
 OpenCV + scikit-image, and a React + Vite + TypeScript frontend. You can select a retinal image, see the

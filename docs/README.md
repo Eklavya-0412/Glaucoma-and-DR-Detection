@@ -1,11 +1,13 @@
 # Retinal vessel study
 
-Start with the [eight-page Springer-style sample](Springer_Fundus_Study.pdf) or [editable Word version](Springer_Fundus_Study.docx). The sample is anonymous and uses general proceedings typography. Check the selected publisher template before submission.
+Start with the [Springer-style sample](Springer_Fundus_Study.pdf) or [editable Word version](Springer_Fundus_Study.docx). The sample is anonymous and uses general proceedings typography. Check the selected publisher template before submission.
 
 ## Current study
 
+[Compare both observers and all perturbations](results/selector/comparison.csv) · [Reproduce the comparison](../backend/scripts/compare_selector.py)
+
 - [Manuscript source](Selector_Manuscript.md) with [paired results](figures/paired.png) and [failure case](figures/case.png)
-- [Literature review and bibliography](Selector_Literature.md)
+- [Detailed literature review and 24 references](Selector_Literature.md)
 - [Protocol, outline, and submission checklist](Selector_Protocol.md)
 - [Image-level results](results/selector/native.csv), [paired tests](results/selector/paired.csv), [thresholds and folds](results/selector/protocol.json), [second observer](results/selector/observer_vk.csv)
 - [All selector outputs](results/selector) and [earlier fixed-method comparison](results/quality)

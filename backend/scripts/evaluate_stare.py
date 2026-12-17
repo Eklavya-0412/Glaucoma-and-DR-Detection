@@ -155,7 +155,8 @@ def lesion_eval(items) -> dict:
     for it in items:
         r = it["record"]
         row = {"image_id": r.image_id, "split": split_of(r.image_id), **{f"{k}_count": it["counts"][k] for k in cats},
-               "dr_reference": r.labels.get("dr_reference")}
+               "dr_reference": r.labels.get("dr_reference"),
+               "dr_exclusion_reason": r.labels.get("dr_exclusion_reason")}
         for k, nums in cats.items():
             row[f"{k}_ref"] = _ref_present(r, nums)
         rows.append(row)
@@ -179,7 +180,7 @@ def lesion_eval(items) -> dict:
 
 def dr_flag_eval(df: pd.DataFrame) -> dict:
     rules = load_rules()
-    res = {"reference": "STARE diagnosis codes: DR = code 7 (background) or 8 (proliferative)",
+    res = {"reference": "STARE DR codes 7/8, excluding uncertain, missing and code/text-discordant references",
            "rule": rules["flags"]["dr_lesions"]["conditions"]}
     sub = df[df.dr_reference.notna()].copy()
     flags = []
@@ -192,6 +193,7 @@ def dr_flag_eval(df: pd.DataFrame) -> dict:
         s = sub[sub.split == name]
         if len(s):
             res[name] = binary_classification(s.dr_reference.astype(bool).tolist(), s.flag.tolist())
+            res[name]["excluded"] = int((df.split == name).sum() - len(s))
     return res
 
 
@@ -205,7 +207,12 @@ def charts(summary: dict) -> None:
     fig, ax = plt.subplots(figsize=(8, 4.0), dpi=120)
     x = np.arange(len(metrics))
     for i, n in enumerate(names):
-        ax.bar(x + (i - len(names) / 2) * 0.15 + 0.075, [ms[n][m] or 0 for m in metrics], 0.15, label=n)
+        positions = x + (i - len(names) / 2) * 0.15 + 0.075
+        values = [ms[n][m] for m in metrics]
+        ax.bar(positions, [np.nan if v is None else v for v in values], 0.15, label=n)
+        for pos, val in zip(positions, values):
+            if val is None:
+                ax.text(pos, 0.02, "N/A", rotation=90, ha="center", va="bottom", fontsize=7)
     ax.set_xticks(x, metrics)
     ax.set_ylim(0, 1)
     ax.set_title("STARE vessel segmentation vs observer AH (mean of 20 images)", fontsize=10)

@@ -1,0 +1,8 @@
+condition,level,clahe,he,none
+blur,mild,16,4,0
+blur,strong,10,10,0
+low_contrast,mild,8,12,0
+low_contrast,strong,0,20,0
+original,original,15,3,2
+shading,mild,20,0,0
+shading,strong,20,0,0

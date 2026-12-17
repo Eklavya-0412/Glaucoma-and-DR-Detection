@@ -1,0 +1,99 @@
+# Effects of Fundus Image Quality on Classical Retinal Vessel Segmentation and Density Estimation
+**Abstract.** Fundus image quality affects the vessel masks used to estimate retinal morphology. We evaluated how three controlled degradations affect a fixed classical vessel extractor and its estimated vessel density. For 20 STARE images with manual vessel annotations, we analysed the original image and two severities each of Gaussian blur, contrast attenuation and uneven illumination. Each variant was processed using no enhancement, global histogram equalisation or contrast-limited adaptive histogram equalisation (CLAHE), giving 420 runs. With CLAHE, mean Dice was 0.721 on the original photographs. Strong blur reduced Dice to 0.647 (paired change −0.075, 95% bootstrap interval −0.088 to −0.061). Strong shading reduced mean sensitivity from 0.672 to 0.592 while increasing global RMS contrast from 0.087 to 0.110. Mean estimated vessel density fell from 8.93% on original images to 7.68% under strong shading, against a manual-mask mean of 10.51%. These observations show how a plausible global quality score can disagree with the reliability of the feature extracted from the image. The study characterises a CPU-based method under simulated degradations on STARE and motivates independent assessment on real acquisitions.
+**Keywords.** Fundus photography · Image quality · Retinal vessel segmentation · CLAHE · Vessel density · Robustness
+## 1 Introduction
+Retinal vessel area, calibre and topology can be estimated from colour fundus photographs by segmenting the vessel tree. Blur, uneven illumination and limited contrast change the signal available to a segmentation algorithm. These effects matter when a downstream feature is treated as a measurement. For example, failure to trace vessels reduces measured density although the anatomy is unchanged. Repeated clinical acquisitions also show variability in vessel-derived measurements [1].
+This work examines three questions. First, how does vessel overlap change under different simulated quality defects and severities? Second, does the relative performance of common histogram preprocessing methods persist under these defects? Third, do input quality statistics and mask-derived density tell the same story? We use paired variants and the same human annotation for every observation derived from a photograph.
+---
+## 2 Related work
+Hoover et al. used piecewise threshold probing of a matched-filter response and established a manual-reference comparison for STARE [2]. Morphological and multiscale filtering remain viable CPU methods. Ghislain et al. combine curvelets, CLAHE, morphology and Otsu thresholding [3]. Makkar et al. propose a fractional filter and multiscale line detector for weak vessel contrast [4]. These are pertinent comparators because they target the same vessel/background separation problem with different operators.
+Histogram equalisation redistributes an image's intensity levels. Adaptive equalisation estimates local mappings, and CLAHE clips local histograms to constrain amplification [5]. Kumar and Bhandari model illumination and reflectance for fundus enhancement [6]. Such a correction directly targets the smooth illumination gradient that a global contrast statistic can misinterpret.
+Recent restoration methods also assess retinal structure. Li et al. learn from simulated degradations with a Gaussian high-pass detail branch and an image restoration branch [7]. Their downstream vessel comparison uses predictions on high-quality paired images as a reference. Yang et al. incorporate a high-frequency prior to reduce artefacts and preserve structure [8]. Liu and Huang jointly model restoration and vessel segmentation [9]. Their task framing motivates measuring the downstream effect of image quality. The present experiment uses a fixed classical detector, human vessel traces and explicit separation of three perturbation types.
+The FIVES dataset provides expert vessel masks and automated auxiliary quality attributes for real fundus photographs [10]. It enables a complementary question about observed performance across naturally degraded acquisitions. The STARE experiment holds anatomy fixed within a photograph and isolates each imposed perturbation.
+### 2.1 Contribution
+The contribution is a paired comparison of three quality defects, three classical preprocessing settings and two types of downstream endpoints: vessel agreement and vessel-area measurement. A specific hypothesis tested here is that global contrast may fail as a proxy for measurement reliability under spatially uneven lighting. The study also describes associations of input sharpness and contrast with native-image Dice to guide later validation.
+---
+## 3 Classical extraction pipeline
+### 3.1 Valid retinal field
+The baseline retinal field is extracted from the red channel with smoothing, scaled Otsu thresholding, morphological cleanup, largest-component selection, hole filling and erosion. The eroded mask defines the evaluation domain. The mask is estimated once from the original image and reused for all variants of that image. This controls for degradation-induced changes in the field boundary and isolates the effect on vessel extraction. An end-to-end evaluation with the field estimated independently on each capture remains a separate question.
+### 3.2 Preprocessing
+The green channel feeds the vessel detector. Three preprocessing settings are compared. The first passes the green channel unchanged. The second uses a global histogram equalisation mapping computed from valid retinal pixels. The third uses CLAHE with clip limit 2.0 and an 8 × 8 tile grid. The CLAHE implementation tiles the working image. The evaluation nevertheless counts only valid retinal pixels. The preprocessing methods use their existing implementation settings throughout.
+### 3.3 Vessel response and mask
+A Gaussian filter smooths the enhanced green image, with standard deviation 1 pixel at the 700-pixel scale. The detector computes black-hat responses, each given by morphological closing minus the input image. The structuring elements are ellipses with nominal widths 7, 11 and 15 pixels at that scale. The response is their arithmetic mean. A black-hat responds to dark structures narrower than its element, which makes it suitable for vessels and also sensitive to dark artefacts of similar size.
+The response is rescaled using the maximum within the valid field. Otsu thresholding selects a binary mask within that field [11]. Connected components smaller than 60 pixels at the reference scale are removed. Width-dependent parameters scale with the longest working dimension relative to 700 pixels, and the minimum area scales quadratically. Every variant goes through the same detector and cleanup.
+---
+## 4 Experimental design
+### 4.1 Data and comparisons
+The evaluation includes all 20 STARE photographs with available observer-AH vessel masks [2]. The original images are the unmodified inputs for this experiment and span the appearance present in this subset. We evaluate every method against the same reference mask for each photograph. No original image is assumed to be a pristine capture. All 420 runs contribute to descriptive comparisons; the resampling unit is the source photograph.
+| Condition | Mild | Strong |
+|---|---|---|
+| Gaussian blur | Standard deviation 1.0 px | Standard deviation 2.5 px |
+| Contrast attenuation | Gain 0.70 about the channel median | Gain 0.40 about the channel median |
+| Horizontal shading | Left-to-right transmission 1.00 to 0.60 | Left-to-right transmission 1.00 to 0.25 |
+For contrast attenuation, each RGB channel is moved toward its median inside the valid field by the stated multiplicative gain. Horizontal shading multiplies RGB values by a linear transmission ramp across the image columns. Values are rounded to 8-bit precision. The variants retain the geometry of the original so the manual masks can be reused. The experiment simulates specific, controllable changes in appearance. It does not estimate their frequency or distribution in a clinical population.
+### 4.2 Statistical protocol
+We report unweighted means across images. Differences use each image's degraded value minus its original value for the same preprocessing method. Percentile intervals use 10,000 paired image bootstrap replicates with a fixed seed of 20261211. Segmentation parameters were previously developed with access to this STARE subset. The analysis characterises the existing pipeline under fixed interventions and does not establish independent predictive performance. The association analyses are exploratory.
+---
+## 5 Measurements
+### 5.1 Vessel segmentation
+Dice is twice the number of true-positive vessel pixels divided by the sum of predicted and reference vessel pixels. Recall is the proportion of reference vessel pixels recovered, and precision is the proportion of predicted vessel pixels that agree with the reference. All denominators refer to the fixed valid retinal field for each image. Dice and recall distinguish overlap loss from missed vessel pixels, which can matter differently for downstream analysis.
+### 5.2 Vessel density
+Density is the number of vessel pixels divided by the number of valid retinal pixels. We calculate it for the predicted and expert masks. We report the paired shift from the original prediction and the mean difference from the expert density. Density can appear stable when false-positive and false-negative pixels offset each other. We interpret it alongside mask overlap and recall. Density in this experiment uses the eroded valid field, which differs from the full-field denominator used in other parts of the prototype.
+### 5.3 Input image quality
+We compute the quality statistics on BT.601 grayscale before enhancement. RMS contrast is the within-field standard deviation of grey values divided by 255. Sharpness is the variance of the Laplacian, measured inside a further eroded field to reduce the influence of the camera rim. These measures use the observed pixels of one image. Global RMS contrast can increase when the brightness difference between opposite sides of the field grows. Laplacian variance responds to high-frequency variation from detail and noise. Spearman rank correlation describes the association between each native quality measurement and native-image CLAHE Dice. Correlations use 20 source images with image-level percentile bootstrap intervals.
+---
+## 6 Segmentation results
+CLAHE gave the highest mean Dice in all seven conditions. Its original-image mean Dice was 0.721, compared with 0.691 for no enhancement and 0.629 for global equalisation. Global equalisation remained the lowest of the three settings in every condition.
+| Condition | No enhancement | Global equalisation | CLAHE |
+|---|---|---|---|
+| Original | 0.691 | 0.629 | 0.721 |
+| Mild blur | 0.684 | 0.617 | 0.710 |
+| Strong blur | 0.627 | 0.563 | 0.647 |
+| Mild contrast attenuation | 0.692 | 0.632 | 0.719 |
+| Strong contrast attenuation | 0.689 | 0.634 | 0.708 |
+| Mild shading | 0.680 | 0.629 | 0.713 |
+| Strong shading | 0.645 | 0.609 | 0.681 |
+**Figure 1.** Mean paired change in Dice from each method's original-image result, with 95% paired bootstrap intervals. The perturbation levels represent different interventions with independently defined severities.
+@figure:quality_vessel_dice.png
+---
+## 7 Effects on vessel density and input quality
+| CLAHE condition | Mean Dice change (95% CI) | Recall | Predicted density |
+|---|---|---|---|
+| Original | Reference | 0.672 | 8.93% |
+| Strong blur | −0.0746 [−0.0876, −0.0612] | 0.581 | 8.30% |
+| Strong contrast attenuation | −0.0132 [−0.0229, −0.0036] | 0.631 | 8.09% |
+| Strong shading | −0.0402 [−0.0528, −0.0269] | 0.592 | 7.68% |
+The mean human-traced vessel density was 10.51%. The mean absolute error was 1.88 percentage points on originals and 2.83 under strong shading. Strong blur reduced mean precision from 0.793 to 0.742. Strong shading increased mean precision to 0.816 while recall fell. In the latter case, a mask can look cleaner because it keeps a smaller fraction of the reference tree.
+Strong blur reduced mean Laplacian variance from 24.59 to 2.00. Strong shading increased mean RMS contrast from 0.0868 to 0.1101. Native-image CLAHE Dice correlated with Laplacian variance (Spearman ρ = 0.714, 95% interval 0.461–0.844). The corresponding association with RMS contrast was close to zero (ρ = −0.020, interval −0.473–0.429). Across source images, the association between the change in sharpness and the change in Dice under strong blur was uncertain (ρ = 0.421, interval −0.049–0.743). These estimates do not establish a quality threshold.
+**Figure 2.** Example of vessel errors on a STARE image before and after simulated blur, displayed with reference-based pixel categories.
+@figure:quality_vessel_example.png
+---
+## 8 Discussion
+Blur merges vessel edges with the background. In the tested setting this reduced both precision and recall, and CLAHE recovered only part of the lost overlap. Contrast attenuation changes the range of intensities while retaining much of their spatial ordering. Histogram remapping and adaptive thresholding can respond to that change, which is consistent with the smaller observed Dice decline under the tested gains. Uneven illumination also creates large-scale intensity differences, explaining how global contrast can rise when local vessel visibility worsens.
+The discrepancy has a practical consequence. If a tool reports vessel density whenever global contrast is high, it may report a reproducible number for one processed image while systematically underestimating visible vessel area. Reviewing the mask together with a local lighting estimate and a sharpness measure may expose this failure. Any resulting decision rule needs external calibration. A small, traceable candidate for future testing is to estimate a smooth illumination field, correct its spatial gradient and then rerun CLAHE. Its effect should be evaluated separately on shading and blur with the same detector.
+### 8.1 External and real-image evaluation
+On a new manually annotated collection, freeze the baseline settings and account for patient identity when constructing the split. FIVES supports evaluation by blur, contrast and illumination attributes [10]. These attributes are algorithm-generated and measured on different eyes, so class composition and camera effects can confound their association with segmentation accuracy. Repeat captures of the same eye would address a different question: whether the reported density remains consistent between acquisitions. Use Bland–Altman limits of agreement and disclose measurement failures alongside average errors [1].
+A second classical detector, such as a multiscale line-based filter [4], offers a way to distinguish general quality effects from limitations of the present black-hat pipeline. In both algorithms, report performance stratified by vessel calibre and clarify the working scale used to define a thin vessel.
+---
+## 9 Limitations and conclusion
+The 20 STARE images provide a small, previously inspected cohort with one observer as the primary reference. Manual delineation is itself variable, particularly for weak vessels. The synthetic conditions vary one factor at a time, and the stronger settings are engineering choices. Simulation does not capture combinations of defocus, glare, sensor noise, cataract, media opacity and field clipping that may be present in practice. The fixed original-image field isolates vessel extraction while bypassing failure of the field extractor on degraded images. Using both original-derived and independently estimated fields on external validation would quantify this additional source of error.
+The study measures vessel segmentation and an image-derived density. Translating the method into quality feedback for technicians requires a prespecified intended use, expert determination of whether a capture supports the intended measurements, external cameras and sites, and repeat capture data. A prospective evaluation should report the fraction of photographs retained, error among retained photographs, the rate at which unusable captures are accepted, and the cost of additional recaptures. These endpoints should be assessed across relevant pathology and acquisition subgroups.
+### 9.1 Conclusion
+Across 20 paired retinal photographs and 420 runs, CLAHE produced the highest mean Dice in each tested condition, with the largest decline under strong blur. Strong shading reduced vessel recovery and measured density despite increasing the global contrast statistic. Quality-sensitive measurements should therefore be evaluated against expert anatomy and accompanied by defect-specific evidence. A naturally degraded external cohort and repeat acquisitions would establish how far these findings transfer.
+### Data and reproducibility
+The public STARE images and observer annotations support the analysis. The study code and image-level CSV record preprocessing settings, paired conditions and measured outputs. The repository identity can be supplied in the final version after double-blind review. The shared evaluation treats all runs from one photograph as paired observations.
+### Disclosure
+Generative AI assisted with manuscript drafting and experiment scripting.
+---
+## References
+1. Giesser, S.D. et al.: Evaluating the Impact of Retinal Vessel Segmentation Metrics on Retest Reliability in a Clinical Setting: A Comparative Analysis Using AutoMorph. Investigative Ophthalmology & Visual Science 65(13), 24 (2024). https://pmc.ncbi.nlm.nih.gov/articles/PMC11572755/
+2. Hoover, A., Kouznetsova, V., Goldbaum, M.: Locating blood vessels in retinal images by piecewise threshold probing of a matched filter response. IEEE Transactions on Medical Imaging 19(3), 203–210 (2000). https://doi.org/10.1109/42.845178
+3. Ghislain, F., Beaudelaire, S.T., Daniel, T.: An accurate unsupervised extraction of retinal vasculature using curvelet transform and classical morphological operators. Computers in Biology and Medicine (2024). https://doi.org/10.1016/j.compbiomed.2024.108801
+4. Makkar, V., Tewary, A., Kumar, B.V.R., Pandey, R.K.: Punctured window based multiscale line detector for efficient segmentation of retinal blood vessels. Computers in Biology and Medicine 191, 110155 (2025). https://doi.org/10.1016/j.compbiomed.2025.110155
+5. Zuiderveld, K.: Contrast limited adaptive histogram equalization. In: Heckbert, P.S. (ed.) Graphics Gems IV, pp. 474–485. Academic Press (1994).
+6. Kumar, Bhandari: Fundus image enhancement using visual transformation and maximum a posterior estimation (2023). https://doi.org/10.1016/j.bspc.2023.105323
+7. Li, H., Liu, H., Fu, H., Xu, Y., Shu, H., Niu, K., Hu, Y., Liu, J.: A generic fundus image enhancement network boosted by frequency self-supervised representation learning. Medical Image Analysis 90, 102945 (2023). https://doi.org/10.1016/j.media.2023.102945
+8. Yang, B., Zhao, H., Cao, L., Liu, H., Wang, N., Li, H.: Retinal image enhancement with artifact reduction and structure retention. Pattern Recognition 133, 108968 (2023). https://doi.org/10.1016/j.patcog.2022.108968
+9. Liu, F., Huang, W.: ESDiff: a joint model for low-quality retinal image enhancement and vessel segmentation using a diffusion model. Quantitative Imaging in Medicine and Surgery (2023). https://pmc.ncbi.nlm.nih.gov/articles/PMC10898574/
+10. Jin, K. et al.: FIVES: A Fundus Image Dataset for Artificial Intelligence based Vessel Segmentation. Scientific Data 9, 475 (2022). https://doi.org/10.1038/s41597-022-01564-3
+11. Otsu, N.: A threshold selection method from gray-level histograms. IEEE Transactions on Systems, Man, and Cybernetics 9(1), 62–66 (1979). https://doi.org/10.1109/TSMC.1979.4310076

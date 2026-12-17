@@ -155,13 +155,24 @@ class StareDataset(Dataset):
         dx = self.root / "all-mg-codes.txt"
         if dx.exists():
             for line in dx.read_text(encoding="latin1").splitlines():
-                m = re.match(r"(im\d{4})\s+([\d ]+?)\s{2,}(.*)$", line.replace("\t", "  "))
+                # Some code fields contain repeated spaces between codes.
+                m = re.fullmatch(r"(im\d{4})\s+([\d\s]+)\s+([^\d\s].*)", line.strip())
                 if not m or m.group(1) not in recs:
                     continue
                 codes = [int(c) for c in m.group(2).split()]
-                recs[m.group(1)].labels["diagnosis_codes"] = codes
-                recs[m.group(1)].labels["diagnosis_text"] = m.group(3).strip().strip('"')
-                recs[m.group(1)].labels["dr_reference"] = bool({7, 8} & set(codes))
+                narrative = m.group(3).strip().strip('"')
+                coded_dr = bool({7, 8} & set(codes))
+                mentions_dr = bool(re.search(r"\b(diabetic retinopathy|BDR|PDR)\b", narrative, re.I))
+                reason = None
+                if re.search(r"unknown diagnos|slide missed|\?|\bOR\b", narrative, re.I):
+                    reason = "uncertain or unavailable diagnosis narrative"
+                elif coded_dr != mentions_dr:
+                    reason = "DR code and narrative disagree"
+                labels = recs[m.group(1)].labels
+                labels.update(diagnosis_codes=codes, diagnosis_text=narrative,
+                              dr_reference=None if reason else coded_dr)
+                if reason:
+                    labels["dr_exclusion_reason"] = reason
         return recs
 
 

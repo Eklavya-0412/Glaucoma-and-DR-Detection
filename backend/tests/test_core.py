@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from fundus import morphology as M
+from fundus.datasets import StareDataset
 from fundus.edges import DETECTORS
 from fundus.enhancement import clahe_gray, he_gray
 from fundus.evaluation import binary_classification, component_metrics, localization_error, pixel_metrics
@@ -20,6 +21,26 @@ from fundus.roi import extract_roi
 from fundus.screening import evaluate_rules
 from fundus.texture import glcm_features
 from fundus.vessels import segment_vessels, vessel_metrics
+
+
+def test_stare_dr_reference_handles_mixed_spacing_and_uncertainty(tmp_path):
+    images = tmp_path / "images"
+    images.mkdir()
+    rows = [
+        ("im0001", "10  7\t\tBackground Diabetic Retinopathy AND hypertension", True),
+        ("im0002", "14\t\tUnknown Diagnosis", None),
+        ("im0003", "8\t\tCentral Retinal Vein Occlusion", None),
+        ("im0004", "14        Drusen", False),
+        ("im0005", "10  7\t\tHypertension OR Background Diabetic Retinopathy", None),
+        ("im0006", "0\t\tSlide missed", None),
+    ]
+    for iid, _, _ in rows:
+        (images / f"{iid}.ppm").touch()
+    (tmp_path / "all-mg-codes.txt").write_text("\n".join(f"{iid}\t{fields}" for iid, fields, _ in rows))
+    records = StareDataset(tmp_path).records()
+    for iid, _, expected in rows:
+        assert records[iid].labels["dr_reference"] is expected
+    assert records["im0001"].labels["diagnosis_codes"] == [10, 7]
 
 
 def synthetic_fundus(h=605, w=700, seed=0) -> np.ndarray:

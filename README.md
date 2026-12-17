@@ -1,5 +1,9 @@
 # Fundus Image Analysis & Retinal Screening (IVP project)
 
+## Retinal vessel research
+
+Read the [Springer-style study](docs/Springer_Fundus_Study.pdf), [Word sample](docs/Springer_Fundus_Study.docx) or [research index](docs/README.md). On 20 STARE originals, fixed CLAHE achieved mean F1 of 0.7213 and an experimental quality-based selector achieved 0.6993. The application keeps CLAHE as its default. See the [replication protocol](docs/Selector_Protocol.md) for the five-fold evaluation, perturbations and second-observer analysis.
+
 A complete classical image-processing system for retinal fundus photographs: a Python/FastAPI backend with
 OpenCV + scikit-image, and a React + Vite + TypeScript frontend. You can select a retinal image, see the
 original, inspect the labelled output of **every** processing technique in execution order, read the extracted
@@ -121,9 +125,7 @@ no separate vessel test set, so these figures are not independent.
 | Hemorrhage (≥ 5) | 0.709 | 0.753 / 0.554 |
 | Exudate (≥ 10) | 0.692 | 0.456 / 0.824 |
 
-**Experimental DR flag** (≥ 2 of the 3 count conditions; reference = diagnosis codes 7/8): held-out
-sensitivity 0.535 and specificity 0.775 (n = 298). I compared this rule with a grid-searched "any category" rule
-*after* seeing held-out numbers, so this estimate is optimistic.
+**Experimental DR flag.** The two-of-three vote was chosen after comparing results on both splits. The updated reader excludes ambiguous, missing and code/text-discordant diagnoses. Run the STARE evaluation again before quoting scores under these exclusions. The flag is exploratory.
 
 **Glaucoma / VCDR:** cannot be evaluated on STARE (no cup annotations, no glaucoma labels). The median predicted
 VCDR is 0.75, which shows that colour-based cup segmentation over-estimates the cup. Treat CDR values as
